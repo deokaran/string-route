@@ -8,26 +8,67 @@ export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    router.push("/dashboard");
-  };
+    setError("");
+
+    if (!email.trim() || !password.trim()) {
+      setError("Please enter your email and password.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Failed to sign in.");
+        setLoading(false);
+        return;
+      }
+
+      if (typeof window !== "undefined" && data.user) {
+        localStorage.setItem("stringroute_user", JSON.stringify(data.user));
+      }
+
+      router.push("/dashboard");
+    } catch {
+      setError("A network error occurred. Please try again.");
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#F0F4F8] p-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center justify-center gap-2.5">
+    <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 p-4 font-sans text-slate-800">
+      <div className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-8">
+        <div className="text-center">
           <div className="text-2xl font-bold tracking-tight text-[#0B192C]">
             StringRoute
           </div>
+          <h1 className="mt-4 text-xl font-semibold text-[#0B192C]">
+            Sign In
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Sign in to manage and test your custom routes
+          </p>
         </div>
 
-        <div className="mt-6">
-          <h1 className="text-xl font-bold text-[#0B192C]">Sign In</h1>
-        </div>
+        {error && (
+          <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
 
-        <form onSubmit={handleLogin} className="mt-5 space-y-4">
+        <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700">
               Email Address
@@ -36,47 +77,44 @@ export default function Login() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enters your email"
+              placeholder="Enter your email"
               required
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition focus:border-[#0B192C] "
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-slate-700">
-                Password
-              </label>
-              <a href="#" className="text-[11px] text-slate-500 hover:text-[#0B192C] transition">
-                Forgot password?
-              </a>
-            </div>
+            <label className="block text-xs font-semibold text-slate-700">
+              Password
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               required
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition focus:border-[#0B192C] "
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
             />
           </div>
 
           <button
             type="submit"
-            className="flex w-full items-center justify-center rounded-lg bg-[#0B192C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1E3A8A] cursor-pointer"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
           >
-            Sign In to Dashboard
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        {/* Registration Link */}
-        <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-          <span>Don&apos;t have an account? </span>
+        <hr className="my-6 border-slate-200" />
+
+        <div className="text-center text-sm text-slate-500">
+          <span>Do not have an account? </span>
           <Link
             href="/register"
-            className="font-semibold text-[#0B192C] hover:text-[#1E3A8A] hover:underline"
+            className="font-semibold text-[#0B192C] hover:underline"
           >
-            Create an account
+            Register
           </Link>
         </div>
       </div>

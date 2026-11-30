@@ -6,141 +6,132 @@ import Link from "next/link";
 
 export default function Register() {
   const router = useRouter();
-  const [step, setStep] = useState<"register" | "otp">("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
-    setStep("otp");
-  };
+    setError("");
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push("/dashboard");
-  };
+    if (!name.trim() || !email.trim() || !password.trim()) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Failed to create account.");
+        setLoading(false);
+        return;
+      }
+
+      if (typeof window !== "undefined" && data.user) {
+        localStorage.setItem("stringroute_user", JSON.stringify(data.user));
+      }
+
+      router.push("/dashboard");
+    } catch {
+      setError("A network error occurred. Please try again.");
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#F0F4F8] p-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center justify-center gap-2.5">
+    <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 p-4 font-sans text-slate-800">
+      <div className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-8">
+        <div className="text-center">
           <div className="text-2xl font-bold tracking-tight text-[#0B192C]">
             StringRoute
           </div>
+          <h1 className="mt-4 text-xl font-semibold text-[#0B192C]">
+            Create Account
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Register to create and serve your own JSON APIs
+          </p>
         </div>
 
-        {step === "register" ? (
-          <>
-            <div className="mt-6">
-              <h1 className="text-xl font-bold text-[#0B192C]">Create an account</h1>
-            </div>
-            <form onSubmit={handleRegister} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your name"
-                  required
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition focus:border-[#0B192C] "
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition focus:border-[#0B192C] "
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  required
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition focus:border-[#0B192C] "
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center rounded-lg bg-[#0B192C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1E3A8A] cursor-pointer"
-              >
-                Create Account
-              </button>
-            </form>
-
-            <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-              <span>Already have an account? </span>
-              <Link
-                href="/login"
-                className="font-semibold text-[#0B192C] hover:text-[#1E3A8A] hover:underline"
-              >
-                Sign in
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mt-6">
-              <h1 className="text-xl font-bold text-[#0B192C]">Verify OTP</h1>
-              <p className="mt-1 text-xs text-slate-500">
-                Enter the verification code sent to {email ? <span className="font-semibold text-slate-700">{email}</span> : "your email"}.
-              </p>
-            </div>
-
-            <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Verification Code
-                </label>
-                <input
-                  type="number"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  placeholder="Enter OTP"
-                  required
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-center font-mono text-lg tracking-widest text-slate-800 outline-none transition focus:border-[#0B192C] "
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center rounded-lg bg-[#0B192C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1E3A8A] cursor-pointer"
-              >
-                Verify & Continue
-              </button>
-            </form>
-
-            <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
-              
-              <button
-                type="button"
-                onClick={() => alert("A new OTP code has been sent.")}
-                className="text-slate-500 hover:text-[#0B192C] transition cursor-pointer"
-              >
-                Resend code
-              </button>
-            </div>
-          </>
+        {error && (
+          <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-600">
+            {error}
+          </div>
         )}
+
+        <form onSubmit={handleRegister} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">
+              Full Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Alex Chen"
+              required
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="alex@example.com"
+              required
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Create a password"
+              required
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+          >
+            {loading ? "Creating Account..." : "Create Account"}
+          </button>
+        </form>
+
+        <hr className="my-6 border-slate-200" />
+
+        <div className="text-center text-sm text-slate-500">
+          <span>Already have an account? </span>
+          <Link
+            href="/login"
+            className="font-semibold text-[#0B192C] hover:underline"
+          >
+            Sign In
+          </Link>
+        </div>
       </div>
     </div>
   );
