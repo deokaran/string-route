@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
     if (responseJson === undefined || responseJson === null) {
       return NextResponse.json(
-        { error: "JSON response payload is required." },
+        { error: "JSON response is required." },
         { status: 400 }
       );
     }
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         parsedJson = JSON.parse(responseJson);
       } catch {
         return NextResponse.json(
-          { error: "Invalid JSON format. Please ensure your response payload is valid JSON." },
+          { error: "Invalid JSON format. Please ensure your response is valid JSON." },
           { status: 400 }
         );
       }

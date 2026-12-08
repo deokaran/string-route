@@ -33,7 +33,7 @@ async function handleRequest(
     if (matchedRoute) {
       const headers = new Headers();
       headers.set("Access-Control-Allow-Origin", "*");
-      headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+      headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       headers.set("Access-Control-Allow-Headers", "*");
       headers.set("Content-Type", "application/json; charset=utf-8");
       headers.set("X-StringRoute-Path", matchedRoute.path);
@@ -86,24 +86,12 @@ export async function POST(req: Request, props: { params: Promise<{ slug: string
   return handleRequest(req, props);
 }
 
-export async function PUT(req: Request, props: { params: Promise<{ slug: string[] }> }) {
-  return handleRequest(req, props);
-}
-
-export async function DELETE(req: Request, props: { params: Promise<{ slug: string[] }> }) {
-  return handleRequest(req, props);
-}
-
-export async function PATCH(req: Request, props: { params: Promise<{ slug: string[] }> }) {
-  return handleRequest(req, props);
-}
-
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "*",
     },
   });

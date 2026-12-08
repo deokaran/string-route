@@ -1,30 +1,37 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 interface StoredUser {
   name?: string;
   email?: string;
 }
 
+const EMPTY_USER: StoredUser = { name: "", email: "" };
+
 function useStoredUser(): StoredUser {
-  return useSyncExternalStore(
+  const raw = useSyncExternalStore(
     emptySubscribe,
     () => {
       try {
-        const stored = localStorage.getItem("stringroute_user");
-        if (stored) {
-          return JSON.parse(stored);
-        }
+        return localStorage.getItem("stringroute_user") || "";
       } catch {
-        // ignore
+        return "";
       }
-      return { name: "", email: "" };
     },
-    () => ({ name: "", email: "" })
+    () => ""
   );
+
+  return useMemo(() => {
+    if (!raw) return EMPTY_USER;
+    try {
+      return JSON.parse(raw) as StoredUser;
+    } catch {
+      return EMPTY_USER;
+    }
+  }, [raw]);
 }
 
 export default function ProfilePage() {
@@ -90,7 +97,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-6 sm:p-8 font-sans">
+    <main className="mx-auto p-6 sm:p-8 font-sans">
       <div className="mb-6">
         <h1 className="text-xl font-bold text-[#0B192C]">
           Account Profile
@@ -101,8 +108,8 @@ export default function ProfilePage() {
       </div>
 
       {/* Account Info Card */}
-      <div className="rounded-lg border border-slate-300 bg-white p-5 mb-6">
-        <h2 className="text-sm font-semibold text-[#0B192C] border-b border-slate-200 pb-3">
+      <div className="rounded-lg border border-blue-200 bg-white p-5 mb-6">
+        <h2 className="text-sm font-semibold text-[#0B192C] border-b border-blue-100 pb-3">
           Account Details
         </h2>
 
@@ -124,8 +131,8 @@ export default function ProfilePage() {
       </div>
 
       {/* Change Password Card */}
-      <div className="rounded-lg border border-slate-300 bg-white p-5">
-        <h2 className="text-sm font-semibold text-[#0B192C] border-b border-slate-200 pb-3">
+      <div className="rounded-lg border border-blue-200 bg-white p-5">
+        <h2 className="text-sm font-semibold text-[#0B192C] border-b border-blue-100 pb-3">
           Change Password
         </h2>
 
@@ -136,7 +143,7 @@ export default function ProfilePage() {
         )}
 
         {success && (
-          <div className="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs font-medium text-slate-800">
+          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs font-medium text-blue-900">
             {success}
           </div>
         )}
@@ -152,43 +159,45 @@ export default function ProfilePage() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter your current password"
               required
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0B192C]"
+              className="mt-1 w-full max-w-xs rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-700"
             />
           </div>
+          <div className="flex flex-wrap gap-5">
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              New Password
-            </label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter your new password"
-              required
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0B192C]"
-            />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">
+                New Password
+              </label>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter your new password"
+                required
+                className="mt-1 w-[320px] rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-700"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your new password"
+                required
+                className="mt-1 w-[320px] rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-700"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              Confirm New Password
-            </label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your new password"
-              required
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0B192C]"
-            />
-          </div>
-
-          <div className="pt-2 flex justify-end">
+          <div className="pt-2">
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+              className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-60 cursor-pointer"
             >
               {submitting ? "Updating..." : "Update Password"}
             </button>

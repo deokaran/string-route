@@ -48,11 +48,11 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 p-4 font-sans text-slate-800">
-      <div className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-8">
+    <div className="flex min-h-screen w-full items-center justify-center bg-blue-50/40 p-4 font-sans text-slate-800">
+      <div className="w-full max-w-md rounded-lg border border-blue-200 bg-white p-8">
         <div className="text-center">
-          <div className="text-2xl font-bold tracking-tight text-[#0B192C]">
-            StringRoute
+          <div className="inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0B192C]">
+            <span>StringRoute</span>
           </div>
           <h1 className="mt-4 text-xl font-semibold text-[#0B192C]">
             Sign In
@@ -79,7 +79,7 @@ export default function Login() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
+              className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-700"
             />
           </div>
 
@@ -93,26 +93,26 @@ export default function Login() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               required
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#0B192C]"
+              className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-700"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+            className="w-full rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60 cursor-pointer"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <hr className="my-6 border-slate-200" />
+        <hr className="my-6 border-blue-100" />
 
         <div className="text-center text-sm text-slate-500">
           <span>Do not have an account? </span>
           <Link
             href="/register"
-            className="font-semibold text-[#0B192C] hover:underline"
+            className="font-semibold text-blue-800 hover:underline"
           >
             Register
           </Link>

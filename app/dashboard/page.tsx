@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { downloadJsonFile } from "@/lib/fileExport";
 
 interface MockRoute {
   id: string;
@@ -25,31 +25,18 @@ function useOrigin() {
   );
 }
 
-const METHODS = ["ALL", "GET", "POST", "PUT", "DELETE", "PATCH"];
+const METHODS = ["ALL", "GET", "POST"];
 
-function RoutesListContent() {
+export default function RoutesPage() {
   const origin = useOrigin();
-  const searchParams = useSearchParams();
 
-  const [selectedMethod, setSelectedMethod] = useState<string>(() => {
-    return (searchParams.get("method") || "ALL").toUpperCase();
-  });
+  const [selectedMethod, setSelectedMethod] = useState<string>("ALL");
 
   const [routes, setRoutes] = useState<MockRoute[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Copy feedback
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Test state
-  const [activeTestingId, setActiveTestingId] = useState<string | null>(null);
-  const [isTesting, setIsTesting] = useState(false);
-  const [testResponse, setTestResponse] = useState<{
-    path: string;
-    status: number;
-    latency: number;
-    data: unknown;
-  } | null>(null);
 
   useEffect(() => {
     fetchRoutes();
@@ -76,9 +63,6 @@ function RoutesListContent() {
       window.dispatchEvent(
         new CustomEvent("stringroute-active-method", { detail: method })
       );
-      if (window.location.search) {
-        window.history.replaceState({}, "", window.location.pathname);
-      }
     }
   }
 
@@ -89,6 +73,14 @@ function RoutesListContent() {
       const data = await res.json();
       if (data.routes) {
         setRoutes(data.routes);
+      }
+      const pendingMethod = sessionStorage.getItem("stringroute_filter_method");
+      if (pendingMethod) {
+        sessionStorage.removeItem("stringroute_filter_method");
+        setSelectedMethod(pendingMethod);
+        window.dispatchEvent(
+          new CustomEvent("stringroute-active-method", { detail: pendingMethod })
+        );
       }
     } catch (err) {
       console.error("Failed to fetch routes", err);
@@ -102,9 +94,6 @@ function RoutesListContent() {
     try {
       await fetch(`/api/routes/${id}`, { method: "DELETE" });
       setRoutes((prev) => prev.filter((r) => r.id !== id));
-      if (testResponse && activeTestingId === id) {
-        setTestResponse(null);
-      }
     } catch (err) {
       console.error("Failed to delete route", err);
     }
@@ -115,53 +104,6 @@ function RoutesListContent() {
     navigator.clipboard.writeText(full);
     setCopiedId(route.id);
     setTimeout(() => setCopiedId(null), 2000);
-  }
-
-  async function handleTestRoute(route: MockRoute) {
-    setIsTesting(true);
-    setActiveTestingId(route.id);
-    const startTime = performance.now();
-
-    try {
-      const targetUrl = `${origin}/r${route.path}`;
-      const res = await fetch(targetUrl, {
-        method: route.method === "ALL" ? "GET" : route.method,
-      });
-      const elapsed = Math.round(performance.now() - startTime);
-
-      const contentType = res.headers.get("content-type") || "";
-      let payload: unknown;
-      if (contentType.includes("application/json")) {
-        payload = await res.json();
-      } else {
-        const text = await res.text();
-        try {
-          payload = JSON.parse(text);
-        } catch {
-          payload = text;
-        }
-      }
-
-      setTestResponse({
-        path: route.path,
-        status: res.status,
-        latency: elapsed,
-        data: payload,
-      });
-    } catch (err: unknown) {
-      const elapsed = Math.round(performance.now() - startTime);
-      setTestResponse({
-        path: route.path,
-        status: 500,
-        latency: elapsed,
-        data: {
-          error: "Failed to connect to route",
-          details: err instanceof Error ? err.message : String(err),
-        },
-      });
-    } finally {
-      setIsTesting(false);
-    }
   }
 
   // Filter routes based on selected method sub-menu
@@ -185,14 +127,14 @@ function RoutesListContent() {
 
         <Link
           href="/dashboard/create"
-          className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+          className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-900"
         >
           Create New Route
         </Link>
       </div>
 
       {/* Method Tabs (Unrefined Classic Tab Bar) */}
-      <div className="mb-6 flex items-center border-b border-slate-300 gap-2 overflow-x-auto">
+      <div className="mb-6 flex items-center border-b border-blue-200 gap-2 overflow-x-auto">
         {METHODS.map((m) => {
           const isActive = selectedMethod === m;
           const count =
@@ -204,13 +146,12 @@ function RoutesListContent() {
             <button
               key={m}
               onClick={() => handleSelectMethod(m)}
-              className={`px-3 py-2 text-xs font-semibold cursor-pointer border-b-2 -mb-px ${
-                isActive
-                  ? "border-[#0B192C] text-[#0B192C]"
-                  : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
-              }`}
+              className={`px-3 py-2 text-xs font-semibold cursor-pointer border-b-2 -mb-px ${isActive
+                  ? "border-blue-700 text-blue-950"
+                  : "border-transparent text-slate-500 hover:text-blue-900 hover:border-blue-300"
+                }`}
             >
-              <span>{m === "ALL" ? "All Methods" : m}</span>
+              <span>{m === "ALL" ? "All Methods" : m === "GET" ? "GET (Fetch)" : m}</span>
               <span className="ml-1 text-[11px] font-normal text-slate-400">
                 ({count})
               </span>
@@ -220,18 +161,40 @@ function RoutesListContent() {
       </div>
 
       {/* Routes List Container */}
-      <div className="rounded-lg border border-slate-300 bg-white p-5">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div className="rounded-lg border border-blue-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-3">
           <h2 className="text-sm font-semibold text-[#0B192C]">
-            {selectedMethod === "ALL" ? "All Endpoints" : `${selectedMethod} Endpoints`} ({filteredRoutes.length})
+            {selectedMethod === "ALL"
+              ? "All Endpoints"
+              : selectedMethod === "GET"
+              ? "GET (Fetch) Endpoints"
+              : `${selectedMethod} Endpoints`}{" "}
+            ({filteredRoutes.length})
           </h2>
 
-          <button
-            onClick={fetchRoutes}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
-          >
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            {filteredRoutes.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadJsonFile(
+                    filteredRoutes,
+                    `stringroute-${selectedMethod.toLowerCase()}-routes`
+                  )
+                }
+                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-900 hover:bg-blue-100 cursor-pointer"
+              >
+                Export as JSON
+              </button>
+            )}
+
+            <button
+              onClick={fetchRoutes}
+              className="rounded-lg border border-blue-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-blue-50 cursor-pointer"
+            >
+              Refresh
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -246,28 +209,32 @@ function RoutesListContent() {
             <div className="mt-3">
               <Link
                 href="/dashboard/create"
-                className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-900"
               >
                 Create a Route
               </Link>
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-blue-100">
             {filteredRoutes.map((route) => {
               const fullUrl = `${origin}/r${route.path}`;
-              const isSelected = activeTestingId === route.id;
+              const isGet = route.method.toUpperCase() === "GET";
 
               return (
                 <div
                   key={route.id}
-                  className={`py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    isSelected ? "bg-slate-50 -mx-2 px-2 rounded-lg" : ""
-                  }`}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-lg border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
+                      <span
+                        className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-bold ${
+                          isGet
+                            ? "border-blue-200 bg-blue-50 text-blue-900"
+                            : "border-sky-200 bg-sky-50 text-sky-900"
+                        }`}
+                      >
                         {route.method}
                       </span>
                       <span className="text-xs font-semibold text-slate-800">
@@ -279,31 +246,41 @@ function RoutesListContent() {
                     </div>
 
                     <div>
-                      <code className="text-xs font-mono text-slate-700 select-all truncate">
+                      <code className="text-xs font-mono text-blue-900/80 select-all truncate">
                         {fullUrl}
                       </code>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       onClick={() => copyUrl(route)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-blue-50 cursor-pointer"
                     >
                       {copiedId === route.id ? "Copied" : "Copy URL"}
                     </button>
 
                     <button
-                      onClick={() => handleTestRoute(route)}
-                      disabled={isTesting}
-                      className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+                      type="button"
+                      onClick={() =>
+                        downloadJsonFile(
+                          route.responseJson,
+                          route.name || route.path || "route"
+                        )
+                      }
+                      className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900 hover:bg-blue-100 cursor-pointer"
                     >
-                      {isTesting && activeTestingId === route.id ? "Testing..." : "Test"}
+                      Export as JSON
                     </button>
 
                     <Link
-                      href={`/dashboard/test?routeId=${route.id}`}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100"
+                      href="/dashboard/test"
+                      onClick={() => {
+                        if (typeof window !== "undefined") {
+                          sessionStorage.setItem("stringroute_test_route_id", route.id);
+                        }
+                      }}
+                      className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-blue-50"
                     >
                       Open in Tester
                     </Link>
@@ -321,48 +298,6 @@ function RoutesListContent() {
           </div>
         )}
       </div>
-
-      {/* Live Test Response Box */}
-      {testResponse && (
-        <div className="mt-6 rounded-lg border border-slate-300 bg-white p-5">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-[#0B192C]">
-                Response for /r{testResponse.path}
-              </span>
-              <span className="rounded-lg border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
-                Status {testResponse.status}
-              </span>
-              <span className="font-mono text-xs text-slate-500">
-                {testResponse.latency} ms
-              </span>
-            </div>
-
-            <button
-              onClick={() => setTestResponse(null)}
-              className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-
-          <div className="mt-4">
-            <pre className="max-h-80 overflow-auto rounded-lg border border-slate-300 bg-slate-100 p-4 font-mono text-xs text-slate-900 leading-relaxed select-all">
-              {typeof testResponse.data === "string"
-                ? String(testResponse.data)
-                : JSON.stringify(testResponse.data, null, 2)}
-            </pre>
-          </div>
-        </div>
-      )}
     </main>
-  );
-}
-
-export default function RoutesPage() {
-  return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading...</div>}>
-      <RoutesListContent />
-    </Suspense>
   );
 }

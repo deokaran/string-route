@@ -41,7 +41,7 @@ export async function PUT(
         body.responseJson = JSON.parse(body.responseJson);
       } catch {
         return NextResponse.json(
-          { error: "Invalid JSON format in response payload." },
+          { error: "Invalid JSON format in response." },
           { status: 400 }
         );
       }

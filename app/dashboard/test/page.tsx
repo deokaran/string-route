@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { downloadJsonFile } from "@/lib/fileExport";
 
 interface MockRoute {
   id: string;
@@ -25,18 +25,16 @@ function useOrigin() {
   );
 }
 
-const METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH"];
+const METHODS = ["GET", "POST"];
 
-function TestPageContent() {
+export default function TestPage() {
   const origin = useOrigin();
-  const searchParams = useSearchParams();
-  const initialRouteId = searchParams.get("routeId") || "";
 
   const [routes, setRoutes] = useState<MockRoute[]>([]);
   const [loadingRoutes, setLoadingRoutes] = useState(true);
 
   // Form state
-  const [selectedRouteId, setSelectedRouteId] = useState<string>(initialRouteId);
+  const [selectedRouteId, setSelectedRouteId] = useState<string>("");
   const [method, setMethod] = useState<string>("GET");
   const [path, setPath] = useState<string>("");
   const [requestBody, setRequestBody] = useState<string>("");
@@ -57,15 +55,15 @@ function TestPageContent() {
   useEffect(() => {
     async function loadRoutes() {
       try {
-        setLoadingRoutes(true);
         const res = await fetch("/api/routes");
         const data = await res.json();
         if (data.routes && Array.isArray(data.routes)) {
           setRoutes(data.routes);
 
-          // If initialRouteId was passed, populate it
-          if (initialRouteId) {
-            const found = data.routes.find((r: MockRoute) => r.id === initialRouteId);
+          const pendingRouteId = sessionStorage.getItem("stringroute_test_route_id");
+          if (pendingRouteId) {
+            sessionStorage.removeItem("stringroute_test_route_id");
+            const found = data.routes.find((r: MockRoute) => r.id === pendingRouteId);
             if (found) {
               populateFromRoute(found);
             }
@@ -79,15 +77,16 @@ function TestPageContent() {
     }
 
     loadRoutes();
-  }, [initialRouteId]);
+  }, []);
 
   function populateFromRoute(route: MockRoute) {
+    const upper = route.method.toUpperCase();
     setSelectedRouteId(route.id);
-    setMethod(route.method === "ALL" ? "GET" : route.method.toUpperCase());
+    setMethod(upper === "POST" ? "POST" : "GET");
     setPath(route.path.startsWith("/") ? route.path : `/${route.path}`);
 
-    // If method is POST/PUT/PATCH and there's sample json
-    if (["POST", "PUT", "PATCH"].includes(route.method.toUpperCase()) && route.responseJson) {
+    // If method is POST and there's sample json
+    if (upper === "POST" && route.responseJson) {
       setRequestBody(
         typeof route.responseJson === "object"
           ? JSON.stringify(route.responseJson, null, 2)
@@ -140,8 +139,8 @@ function TestPageContent() {
       }
       options.headers = parsedHeaders;
 
-      // Add body for appropriate methods
-      if (["POST", "PUT", "PATCH"].includes(method) && requestBody.trim()) {
+      // Add body for POST method
+      if (method === "POST" && requestBody.trim()) {
         options.body = requestBody;
       }
 
@@ -221,7 +220,7 @@ function TestPageContent() {
 
         <Link
           href="/dashboard"
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          className="rounded-lg border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-blue-50"
         >
           View All Routes
         </Link>
@@ -230,8 +229,8 @@ function TestPageContent() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Request Form (Left/Top) */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-lg border border-slate-300 bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#0B192C] border-b border-slate-200 pb-3">
+          <div className="rounded-lg border border-blue-200 bg-white p-5">
+            <h2 className="text-sm font-semibold text-[#0B192C] border-b border-blue-100 pb-3">
               Request Configuration
             </h2>
 
@@ -244,9 +243,9 @@ function TestPageContent() {
                 value={selectedRouteId}
                 onChange={(e) => handleSelectSavedRoute(e.target.value)}
                 disabled={loadingRoutes}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0B192C]"
+                className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-700"
               >
-                <option value="">-- Choose an existing route or type below --</option>
+                <option value="">Choose route</option>
                 {routes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.method} {r.path} {r.name ? `(${r.name})` : ""}
@@ -271,10 +270,10 @@ function TestPageContent() {
                         onClick={() => setMethod(m)}
                         className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer border ${isSelected
                           ? "bg-[#0B192C] text-white border-[#0B192C]"
-                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                          : "border-blue-200 bg-white text-slate-700 hover:bg-blue-50"
                           }`}
                       >
-                        {m}
+                        {m === "GET" ? "GET (Fetch)" : m}
                       </button>
                     );
                   })}
@@ -286,8 +285,8 @@ function TestPageContent() {
                 <label className="block text-xs font-semibold text-slate-700">
                   Endpoint Path
                 </label>
-                <div className="mt-1 flex rounded-lg border border-slate-300 bg-white overflow-hidden focus-within:border-[#0B192C]">
-                  <span className="flex items-center bg-slate-100 px-3 text-xs font-mono text-slate-600 border-r border-slate-300 select-none">
+                <div className="mt-1 flex rounded-lg border border-blue-200 bg-white overflow-hidden focus-within:border-blue-700">
+                  <span className="flex items-center bg-blue-50/70 px-3 text-xs font-mono text-blue-900 border-r border-blue-200 select-none">
                     {origin}/r
                   </span>
                   <input
@@ -310,13 +309,13 @@ function TestPageContent() {
                   value={headers}
                   onChange={(e) => setHeaders(e.target.value)}
                   rows={2}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-800 outline-none focus:border-[#0B192C]"
+                  className="mt-1 w-full rounded-lg border border-blue-200 bg-white p-3 font-mono text-xs text-slate-800 outline-none focus:border-blue-700"
                   placeholder="Content-Type: application/json"
                 />
               </div>
 
-              {/* Request Body (for POST, PUT, PATCH) */}
-              {["POST", "PUT", "PATCH"].includes(method) && (
+              {/* Request Body (for POST) */}
+              {method === "POST" && (
                 <div>
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-semibold text-slate-700">
@@ -333,7 +332,7 @@ function TestPageContent() {
                           alert("Invalid JSON format.");
                         }
                       }}
-                      className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="text-[11px] text-blue-700 hover:text-blue-900 cursor-pointer"
                     >
                       Format JSON
                     </button>
@@ -343,7 +342,7 @@ function TestPageContent() {
                     onChange={(e) => setRequestBody(e.target.value)}
                     rows={5}
                     placeholder='{"key": "value"}'
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-800 outline-none focus:border-[#0B192C]"
+                    className="mt-1 w-full rounded-lg border border-blue-200 bg-white p-3 font-mono text-xs text-slate-800 outline-none focus:border-blue-700"
                   />
                 </div>
               )}
@@ -353,7 +352,7 @@ function TestPageContent() {
                 <button
                   type="submit"
                   disabled={sending}
-                  className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+                  className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-60 cursor-pointer"
                 >
                   {sending ? "Sending..." : "Send Request"}
                 </button>
@@ -364,8 +363,8 @@ function TestPageContent() {
 
         {/* Response Viewer (Right/Bottom) */}
         <div className="lg:col-span-5">
-          <div className="rounded-lg border border-slate-300 bg-white p-5 min-h-[380px] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="rounded-lg border border-blue-200 bg-white p-5 min-h-[380px] flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-3">
               <h2 className="text-sm font-semibold text-[#0B192C]">
                 Response
               </h2>
@@ -377,9 +376,21 @@ function TestPageContent() {
                   </span>
                   <button
                     onClick={copyResponse}
-                    className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="rounded-lg border border-blue-200 bg-white px-2 py-0.5 text-xs text-slate-700 hover:bg-blue-50 cursor-pointer"
                   >
                     {copied ? "Copied" : "Copy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadJsonFile(
+                        testResult.data,
+                        `${path || "response"}-response`
+                      )
+                    }
+                    className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-900 hover:bg-blue-100 cursor-pointer"
+                  >
+                    Export as JSON
                   </button>
                 </div>
               )}
@@ -391,7 +402,7 @@ function TestPageContent() {
                 <div className="flex items-center gap-3">
                   <span
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold font-mono border ${testResult.status >= 200 && testResult.status < 300
-                      ? "bg-slate-100 text-slate-800 border-slate-300"
+                      ? "bg-blue-50 text-blue-900 border-blue-200"
                       : "bg-red-50 text-red-700 border-red-300"
                       }`}
                   >
@@ -405,9 +416,9 @@ function TestPageContent() {
                 {/* Response Body Box */}
                 <div className="flex-1">
                   <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                    Response Payload
+                    Response
                   </label>
-                  <pre className="h-64 overflow-auto rounded-lg border border-slate-300 bg-slate-100 p-3 font-mono text-xs text-slate-900 leading-relaxed select-all">
+                  <pre className="h-64 overflow-auto rounded-lg border border-blue-200 bg-blue-50/30 p-3 font-mono text-xs text-slate-900 leading-relaxed select-all">
                     {typeof testResult.data === "string"
                       ? testResult.data
                       : JSON.stringify(testResult.data, null, 2)}
@@ -426,13 +437,5 @@ function TestPageContent() {
         </div>
       </div>
     </main>
-  );
-}
-
-export default function TestPage() {
-  return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading...</div>}>
-      <TestPageContent />
-    </Suspense>
   );
 }

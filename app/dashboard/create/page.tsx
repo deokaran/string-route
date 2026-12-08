@@ -20,13 +20,12 @@ export default function CreateRoutePage() {
 
   const [pathInput, setPathInput] = useState("");
   const [method, setMethod] = useState("GET");
-  const [statusCode, setStatusCode] = useState(200);
+  // const [statusCode, setStatusCode] = useState(200);
   const [name, setName] = useState("");
   const [jsonText, setJsonText] = useState(
     JSON.stringify(
       {
-        message: "Hello from mock route",
-        success: true,
+        message: "enter your json",
       },
       null,
       2
@@ -64,7 +63,7 @@ export default function CreateRoutePage() {
           name: name.trim() || undefined,
           path: pathInput.trim(),
           method,
-          statusCode: Number(statusCode) || 200,
+          // statusCode: Number(statusCode) || 200,
           responseJson: parsedJson,
         }),
       });
@@ -99,19 +98,14 @@ export default function CreateRoutePage() {
             Create New Route
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Define an endpoint and input the JSON payload to serve on HTTP requests.
+            Define an endpoint and input the JSON to serve on HTTP requests.
           </p>
         </div>
 
-        <Link
-          href="/dashboard"
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-        >
-          View Routes List
-        </Link>
+       
       </div>
 
-      <div className="rounded-lg border border-slate-300 bg-white p-5">
+      <div className="rounded-lg border border-blue-200 bg-white p-5">
         {formError && (
           <div className="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-600">
             {formError}
@@ -119,7 +113,7 @@ export default function CreateRoutePage() {
         )}
 
         {formSuccess && (
-          <div className="mb-5 rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs font-medium text-slate-800">
+          <div className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs font-medium text-blue-900">
             {formSuccess}
           </div>
         )}
@@ -127,31 +121,27 @@ export default function CreateRoutePage() {
         <form onSubmit={handleCreateRoute} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
             {/* Method */}
-            <div className="sm:col-span-3">
+            <div className="sm:col-span-4">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 HTTP Method
               </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0B192C]"
+                className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-700"
               >
-                <option value="GET">GET</option>
+                <option value="GET">GET (Fetch)</option>
                 <option value="POST">POST</option>
-                <option value="PUT">PUT</option>
-                <option value="DELETE">DELETE</option>
-                <option value="PATCH">PATCH</option>
-                <option value="ALL">ALL</option>
               </select>
             </div>
 
             {/* Path */}
-            <div className="sm:col-span-6">
+            <div className="sm:col-span-8">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Route Path
               </label>
-              <div className="flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 focus-within:border-[#0B192C]">
-                <span className="font-mono text-xs text-slate-500 mr-1 select-none">/r</span>
+              <div className="flex items-center rounded-lg border border-blue-200 bg-white px-3 py-2 focus-within:border-blue-700">
+                <span className="font-mono text-xs text-blue-700 mr-1 select-none">/r</span>
                 <input
                   type="text"
                   value={pathInput}
@@ -162,24 +152,10 @@ export default function CreateRoutePage() {
                 />
               </div>
               {pathInput && (
-                <p className="mt-1 font-mono text-[11px] text-slate-500">
+                <p className="mt-1 font-mono text-[11px] text-blue-800/80">
                   Full endpoint: {origin}/r{pathInput.startsWith("/") ? "" : "/"}{pathInput}
                 </p>
               )}
-            </div>
-
-            {/* Status Code */}
-            <div className="sm:col-span-3">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Status Code
-              </label>
-              <input
-                type="number"
-                value={statusCode}
-                onChange={(e) => setStatusCode(Number(e.target.value))}
-                placeholder="200"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-[#0B192C]"
-              />
             </div>
           </div>
 
@@ -193,35 +169,35 @@ export default function CreateRoutePage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Products API"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0B192C]"
+              className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-700"
             />
           </div>
 
           {/* Response JSON */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Response JSON Payload
+              Response JSON 
             </label>
             <textarea
               value={jsonText}
               onChange={(e) => setJsonText(e.target.value)}
               rows={8}
               required
-              className="w-full rounded-lg border border-slate-300 bg-slate-100 p-3 font-mono text-xs text-slate-900 outline-none focus:border-[#0B192C] focus:bg-white"
+              className="w-full rounded-lg border border-blue-200 bg-blue-50/30 p-3 font-mono text-xs text-slate-900 outline-none focus:border-blue-700 focus:bg-white"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
             <Link
               href="/dashboard"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-blue-50"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+              className="rounded-lg bg-[#0B192C] border border-[#0B192C] px-5 py-2 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-60 cursor-pointer"
             >
               {submitting ? "Saving..." : "Create Route"}
             </button>
