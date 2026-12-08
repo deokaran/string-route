@@ -106,10 +106,19 @@ export default function RoutesPage() {
     setTimeout(() => setCopiedId(null), 2000);
   }
 
+  const [search, setSearch] = useState("");
+
   // Filter routes based on selected method sub-menu
   const filteredRoutes = routes.filter((r) => {
-    if (selectedMethod === "ALL") return true;
-    return r.method.toUpperCase() === selectedMethod || r.method.toUpperCase() === "ALL";
+    const matchesMethod =
+      selectedMethod === "ALL" ||
+      r.method.toUpperCase() === selectedMethod ||
+      r.method.toUpperCase() === "ALL";
+
+    const matchesSearch =
+      r.name.toLowerCase().includes(search.toLowerCase());
+
+    return matchesMethod && matchesSearch;
   });
 
   return (
@@ -147,8 +156,8 @@ export default function RoutesPage() {
               key={m}
               onClick={() => handleSelectMethod(m)}
               className={`px-3 py-2 text-xs font-semibold cursor-pointer border-b-2 -mb-px ${isActive
-                  ? "border-blue-700 text-blue-950"
-                  : "border-transparent text-slate-500 hover:text-blue-900 hover:border-blue-300"
+                ? "border-blue-700 text-blue-950"
+                : "border-transparent text-slate-500 hover:text-blue-900 hover:border-blue-300"
                 }`}
             >
               <span>{m === "ALL" ? "All Methods" : m === "GET" ? "GET (Fetch)" : m}</span>
@@ -167,8 +176,8 @@ export default function RoutesPage() {
             {selectedMethod === "ALL"
               ? "All Endpoints"
               : selectedMethod === "GET"
-              ? "GET (Fetch) Endpoints"
-              : `${selectedMethod} Endpoints`}{" "}
+                ? "GET (Fetch) Endpoints"
+                : `${selectedMethod} Endpoints`}{" "}
             ({filteredRoutes.length})
           </h2>
 
@@ -196,7 +205,14 @@ export default function RoutesPage() {
             </button>
           </div>
         </div>
-
+        <div className="search-bar flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-3 mt-2">
+          <input
+            type="text"
+            className="text border px-3 py-1 rounded-md"
+            placeholder="Search Routes"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />        </div>
         {loading ? (
           <div className="py-12 text-center text-xs text-slate-500">
             Loading routes from database...
@@ -229,11 +245,10 @@ export default function RoutesPage() {
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-bold ${
-                          isGet
-                            ? "border-blue-200 bg-blue-50 text-blue-900"
-                            : "border-sky-200 bg-sky-50 text-sky-900"
-                        }`}
+                        className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-bold ${isGet
+                          ? "border-blue-200 bg-blue-50 text-blue-900"
+                          : "border-sky-200 bg-sky-50 text-sky-900"
+                          }`}
                       >
                         {route.method}
                       </span>
